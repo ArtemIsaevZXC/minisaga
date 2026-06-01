@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Minisaga — отчёт нагрузочного теста</title>
+  <style>
+    :root { font-family: 'Segoe UI', system-ui, sans-serif; background: #0f172a; color: #e2e8f0; }
+    body { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+    h1 { font-size: 1.75rem; margin-bottom: 0.25rem; }
+    h2 { font-size: 1rem; margin: 0 0 1rem; color: #cbd5e1; }
+    h3 { font-size: 0.85rem; margin: 0 0 0.75rem; color: #94a3b8; font-weight: 500; }
+    .subtitle { color: #94a3b8; margin-bottom: 2rem; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .card { background: #1e293b; border-radius: 12px; padding: 1rem; border: 1px solid #334155; }
+    .card .value { font-size: 1.5rem; font-weight: 700; color: #38bdf8; }
+    .card .label { font-size: 0.75rem; color: #94a3b8; letter-spacing: 0.02em; }
+    section { background: #1e293b; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem; border: 1px solid #334155; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid #334155; }
+    th { color: #94a3b8; font-weight: 500; }
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 1rem;
+    }
+    .chart-card {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 0.75rem;
+    }
+    .chart-svg { width: 100%; height: auto; display: block; }
+    .axis-line { stroke: #475569; stroke-width: 1; }
+    .axis-label { fill: #94a3b8; font-size: 10px; }
+    .axis-title { fill: #64748b; font-size: 10px; }
+    .bar-value { fill: #e2e8f0; font-size: 10px; font-weight: 600; }
+    .legend-text { fill: #cbd5e1; font-size: 10px; }
+    .donut-center { fill: #38bdf8; font-size: 18px; font-weight: 700; }
+    .donut-sub { fill: #94a3b8; font-size: 10px; }
+    .chart-hint { fill: #64748b; font-size: 9px; }
+    .bar-row { display: grid; grid-template-columns: 180px 1fr 48px; align-items: center; gap: 0.5rem; margin-bottom: 0.4rem; font-size: 0.85rem; }
+    .bar-track { background: #334155; border-radius: 4px; height: 10px; overflow: hidden; }
+    .bar-fill { background: linear-gradient(90deg, #38bdf8, #818cf8); height: 100%; border-radius: 4px; }
+    .bar-label { color: #94a3b8; }
+    .chart-note { color: #64748b; font-size: 0.8rem; margin: 0 0 1rem; }
+    .footer { text-align: center; color: #64748b; font-size: 0.8rem; margin-top: 2rem; }
+  </style>
+</head>
+<body>
+  <h1>Minisaga — нагрузочный прогон</h1>
+  <p class="subtitle">{{startedAt}} — {{finishedAt}} · длительность {{duration}}</p>
+
+  <div class="cards">
+    <div class="card"><div class="value">{{totalRequests}}</div><div class="label">Всего запросов</div></div>
+    <div class="card"><div class="value">{{throughputRps}}</div><div class="label">Пропускная способность (RPS)</div></div>
+    <div class="card"><div class="value">{{sagaSuccessCount}}</div><div class="label">Успешных саг</div></div>
+    <div class="card"><div class="value">{{latencyAvg}}</div><div class="label">Средняя задержка</div></div>
+    <div class="card"><div class="value">{{latencyP95}}</div><div class="label">Перцентиль P95</div></div>
+    <div class="card"><div class="value">{{http429}}</div><div class="label">Отказов HTTP 429</div></div>
+  </div>
+
+  <section>
+    <h2>Графики (данные этого прогона)</h2>
+    <p class="chart-note">Все диаграммы построены по замерам каждого HTTP-запроса: время завершения, код ответа и задержка.</p>
+    {{chartsSection}}
+  </section>
+
+  <section>
+    <h2>Распределение задержек (корзины)</h2>
+    {{latencyHistogramBars}}
+  </section>
+
+  <section>
+    <h2>Перцентили задержки</h2>
+    <table>
+      <tr><th>Метрика</th><th>Значение</th></tr>
+      <tr><td>Минимум</td><td>{{latencyMin}} мс</td></tr>
+      <tr><td>Среднее</td><td>{{latencyAvgMs}} мс</td></tr>
+      <tr><td>P50 (медиана)</td><td>{{latencyP50}} мс</td></tr>
+      <tr><td>P95</td><td>{{latencyP95Ms}} мс</td></tr>
+      <tr><td>P99</td><td>{{latencyP99}} мс</td></tr>
+      <tr><td>Максимум</td><td>{{latencyMax}} мс</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Сценарии</h2>
+    <table>
+      <tr><th>Сценарий</th><th>Запросов</th></tr>
+      {{scenarioRows}}
+    </table>
+  </section>
+
+  <section>
+    <h2>Оркестратор (до → после прогона)</h2>
+    <table>
+      <tr><th>Метрика</th><th>До</th><th>После</th></tr>
+      <tr><td>Отправлено в обработку</td><td>{{statsSubmittedBefore}}</td><td>{{statsSubmittedAfter}}</td></tr>
+      <tr><td>Завершено</td><td>{{statsFinishedBefore}}</td><td>{{statsFinishedAfter}}</td></tr>
+      <tr><td>Успешно</td><td>{{statsCompletedBefore}}</td><td>{{statsCompletedAfter}}</td></tr>
+      <tr><td>С ошибкой</td><td>{{statsFailedBefore}}</td><td>{{statsFailedAfter}}</td></tr>
+      <tr><td>В очереди</td><td>{{statsQueuedBefore}}</td><td>{{statsQueuedAfter}}</td></tr>
+      <tr><td>Активно (воркеры)</td><td>{{statsActiveBefore}}</td><td>{{statsActiveAfter}}</td></tr>
+      <tr><td>В памяти (хранилище)</td><td>{{statsStoredBefore}}</td><td>{{statsStoredAfter}}</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Параметры прогона</h2>
+    <table>
+      <tr><th>Параметр</th><th>Значение</th></tr>
+      <tr><td>Число запросов</td><td>{{configRequests}}</td></tr>
+      <tr><td>Параллелизм клиента</td><td>{{configConcurrency}}</td></tr>
+      <tr><td>Доля сценария «сбой оплаты»</td><td>{{configFailurePercent}} %</td></tr>
+    </table>
+  </section>
+
+  <p class="footer">Сгенерировано автоматически · Minisaga load test</p>
+</body>
+</html>

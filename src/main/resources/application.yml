@@ -1,0 +1,49 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: Minisaga
+
+# Настройки оркестратора Saga
+saga:
+  queue:
+    # -1 = неограниченная очередь (лимит — память JVM); 0 = приём отключён (всегда 429)
+    capacity: 100
+    concurrency: 5
+  storage:
+    retention: ttl
+    ttl-after-final: 1h
+    cleanup-interval-ms: 60000
+  retry:
+    max-attempts: 3
+    delay-ms: 1000
+  compensation:
+    max-attempts: 5
+    delay-ms: 2000
+  # Шаблоны саг для демо — новые шаги добавляются только в YAML, без изменения Java-кода
+  templates:
+    order-flow:
+      steps:
+        - stepId: booking
+          actionUrl: http://localhost:8080/mock/booking/create
+          compensationUrl: http://localhost:8080/mock/booking/cancel
+          timeoutSeconds: 5
+        - stepId: payment
+          actionUrl: http://localhost:8080/mock/payment/charge
+          compensationUrl: http://localhost:8080/mock/payment/refund
+          timeoutSeconds: 5
+        - stepId: shipment
+          actionUrl: http://localhost:8080/mock/shipment/create
+          compensationUrl: http://localhost:8080/mock/shipment/cancel
+          timeoutSeconds: 5
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+logging:
+  level:
+    org.example.minisaga: INFO

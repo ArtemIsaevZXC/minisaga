@@ -1,0 +1,18 @@
+saga:
+  queue:
+    capacity: 100
+    concurrency: 5
+  storage:
+    retention: ttl
+    ttl-after-final: 1h
+    cleanup-interval-ms: 60000
+  retry:
+    max-attempts: 1
+    delay-ms: 10
+  compensation:
+    max-attempts: 1
+    delay-ms: 10
+
+logging:
+  level:
+    org.example.minisaga: WARN

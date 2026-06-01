@@ -1,0 +1,15 @@
+# Профиль для нагрузочного демо-прогона (SagaLoadDemoTest)
+saga:
+  queue:
+    capacity: 300
+    concurrency: 12
+  retry:
+    max-attempts: 1
+    delay-ms: 10
+  compensation:
+    max-attempts: 1
+    delay-ms: 10
+
+logging:
+  level:
+    org.example.minisaga: WARN

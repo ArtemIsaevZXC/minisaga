@@ -1,0 +1,15 @@
+# Узкая очередь — для демонстрации HTTP 429 в нагрузочном отчёте (профиль load-queue-stress)
+saga:
+  queue:
+    capacity: 5
+    concurrency: 2
+  retry:
+    max-attempts: 1
+    delay-ms: 10
+  compensation:
+    max-attempts: 1
+    delay-ms: 10
+
+logging:
+  level:
+    org.example.minisaga: WARN
